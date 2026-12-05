@@ -1,5 +1,6 @@
 package de.ionnetwork.worldedit.minestom
 
+import de.ionnetwork.worldedit.minestom.state.ToolState
 import com.sk89q.worldedit.LocalSession
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.event.platform.PlatformReadyEvent
@@ -85,6 +86,7 @@ class WorldEditMinestomExtension : Extension {
         MinecraftServer.getGlobalEventHandler().addListener(PlayerDisconnectEvent::class.java) { event ->
             SessionBridge.forget(event.player.uuid)
             ToolInputBridge.forget(event.player.uuid)
+            ToolState.forget(event.player.uuid)
         }
         // Clicking with a `/tool` or `/brush` binding: WorldEdit only acts on a click it is told about.
         ToolInputBridge.register(MinecraftServer.getGlobalEventHandler())

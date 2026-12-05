@@ -1,5 +1,6 @@
 package de.ionnetwork.worldedit.minestom.command
 
+import de.ionnetwork.worldedit.minestom.state.ToolState
 import com.sk89q.worldedit.LocalSession
 import com.sk89q.worldedit.extent.clipboard.BlockArrayClipboard
 import com.sk89q.worldedit.extent.clipboard.Clipboard
@@ -41,6 +42,9 @@ internal object SessionBridge {
     fun forget(player: UUID) {
         lastSynced.remove(player)
     }
+
+    /** The build server's clipboard as last handed across for [player], or null. */
+    fun currentClipboard(player: UUID): EditClipboard? = lastSynced[player]?.ion
 
     fun seed(player: UUID, session: LocalSession, world: GuardedWorld, target: EditTarget) {
         seedSelection(session, world, target)
@@ -98,7 +102,10 @@ internal object SessionBridge {
             return
         }
         val clipboard = toWorldEdit(ion)
-        session.clipboard = ClipboardHolder(clipboard)
+        session.clipboard = ClipboardHolder(clipboard).apply {
+            // A //rotate or //flip the builder had on this very clipboard when they last left.
+            ToolState.takeTransformFor(player, ion)?.let { transform = it }
+        }
         lastSynced[player] = Synced(ion, clipboard)
     }
 

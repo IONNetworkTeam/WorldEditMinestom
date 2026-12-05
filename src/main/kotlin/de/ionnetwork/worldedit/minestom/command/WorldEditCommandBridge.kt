@@ -1,6 +1,9 @@
 package de.ionnetwork.worldedit.minestom.command
 
-import de.ionnetwork.worldedit.minestom.state.ToolMemory
+import org.enginehub.piston.inject.Key
+import com.sk89q.worldedit.function.mask.Mask
+import com.sk89q.worldedit.function.pattern.Pattern
+import de.ionnetwork.worldedit.minestom.state.ToolState
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.event.platform.CommandEvent
 import com.sk89q.worldedit.event.platform.CommandSuggestionEvent
@@ -113,11 +116,33 @@ internal object WorldEditCommandBridge {
      * visible; losing initialization is neither.
      */
     fun register(pistonManager: CommandManager) {
+        recordParsedInputs(pistonManager)
         try {
             registerAll(pistonManager)
         } catch (t: Throwable) {
             log.error("WorldEdit: command registration failed; WorldEdit is still usable via the API", t)
         }
+    }
+
+    /**
+     * Wraps WorldEdit's own pattern and mask converters so the text each one was parsed from is
+     * remembered - what [ToolState] stores a brush's fill and mask as. Converters are looked up when
+     * a command runs, not when it is registered, so replacing them here covers every command.
+     */
+    internal fun recordParsedInputs(pistonManager: CommandManager) {
+        try {
+            wrap(pistonManager, Pattern::class.java)
+            wrap(pistonManager, Mask::class.java)
+        } catch (t: Throwable) {
+            log.error("WorldEdit: could not record pattern/mask input; brushes will not be kept across visits", t)
+        }
+    }
+
+    private fun <T : Any> wrap(pistonManager: CommandManager, type: Class<T>) {
+        val key = Key.of(type)
+        val existing = pistonManager.getConverter(key).orElse(null) ?: return
+        if (existing is ToolState.Recording<*>) return
+        pistonManager.registerConverter(key, ToolState.Recording(existing))
     }
 
     private fun registerAll(pistonManager: CommandManager) {
@@ -338,8 +363,6 @@ internal object WorldEditCommandBridge {
         val line = worldEditLine(commandName, args)
         submit(player, line, quietWhenBusy = false) { actor ->
             WorldEdit.getInstance().eventBus.post(CommandEvent(actor, line))
-            // Brush, mask, size, global mask and clipboard transforms are kept across visits.
-            ToolMemory.afterCommand(player, commandName, line, actor.target)
         }
     }
 
@@ -425,13 +448,15 @@ internal object WorldEditCommandBridge {
         val actor = MinestomPlayerActor(player, world)
         val session = WorldEdit.getInstance().sessionManager.get(actor)
         session.setBlockChangeLimit(target.maxBlocks())
+        // First action of a connection: the builder's stored tools are built back into the session,
+        // before the seed so a stored clipboard transform can go onto the clipboard it seeds.
+        ToolState.beforeEdit(player.uuid, player.username, session, actor, world)
         SessionBridge.seed(player.uuid, session, world, target)
         try {
-            // First action of a connection: put the builder's stored tools back before it runs.
-            ToolMemory.beforeEdit(player, target, actor)
             action(actor)
         } finally {
             SessionBridge.writeBack(player.uuid, session, world, target)
+            ToolState.afterEdit(player.uuid, player.username, session, SessionBridge.currentClipboard(player.uuid))
         }
         return world
     }

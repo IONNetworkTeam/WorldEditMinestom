@@ -1,6 +1,5 @@
 package de.ionnetwork.worldedit.minestom.actor
 
-import de.ionnetwork.worldedit.minestom.state.ToolMemory
 import com.sk89q.worldedit.blocks.BaseItemStack
 import com.sk89q.worldedit.entity.BaseEntity
 import com.sk89q.worldedit.extension.platform.AbstractPlayerActor
@@ -42,7 +41,7 @@ internal class MinestomPlayerActor(
     private val world: GuardedWorld
 ) : AbstractPlayerActor() {
 
-    internal val target get() = world.target
+    private val target get() = world.target
 
     override fun getUniqueId(): UUID = player.uuid
 
@@ -62,10 +61,6 @@ internal class MinestomPlayerActor(
     }
 
     override fun getItemInHand(handSide: HandSide): BaseItemStack {
-        // A tool being re-bound on join claims the item it was bound to, not whatever is in hand.
-        if (handSide == HandSide.MAIN_HAND) {
-            ToolMemory.heldItemOverride()?.let { key -> ItemType.REGISTRY.get(key)?.let { return BaseItemStack(it, 1) } }
-        }
         val hand = if (handSide == HandSide.MAIN_HAND) PlayerHand.MAIN else PlayerHand.OFF
         val stack = player.getItemInHand(hand)
         val type = ItemType.REGISTRY.get(stack.material().key().asString()) ?: return BaseItemStack(null)
@@ -110,8 +105,6 @@ internal class MinestomPlayerActor(
     override fun printError(message: String) = sendPlain(message, TextColor.RED)
 
     override fun print(component: Component) {
-        // A replay of the builder's stored tools is silent: they did not just type those commands.
-        if (ToolMemory.isQuiet()) return
         val adventure = ComponentBridge.toAdventure(component, locale)
         // WorldEdit prints an empty line for a few of its own no-op cases; sending one would put a
         // bare prefix on its own line in chat.
