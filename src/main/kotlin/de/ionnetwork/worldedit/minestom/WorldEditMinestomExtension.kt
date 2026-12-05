@@ -13,6 +13,7 @@ import de.ionnetwork.worldedit.minestom.command.DrapeCommand
 import de.ionnetwork.worldedit.minestom.command.SessionBridge
 import de.ionnetwork.worldedit.minestom.command.ToolInputBridge
 import de.ionnetwork.worldedit.minestom.command.WorldEditCommandBridge
+import de.ionnetwork.worldedit.minestom.platform.BlockAdapter
 import de.ionnetwork.worldedit.minestom.platform.FacingPatternParser
 import de.ionnetwork.worldedit.minestom.platform.MinestomPlatform
 import de.ionnetwork.worldedit.minestom.world.GuardExtentListener
@@ -112,7 +113,7 @@ class WorldEditMinestomExtension : Extension {
         for (block in Block.values()) {
             val id = block.key().asString()
             if (id !in blockKeys) {
-                BlockType.REGISTRY.register(id, BlockType(id))
+                BlockType.REGISTRY.register(id, BlockAdapter.createBlockType(id))
                 blocks++
             }
         }

@@ -56,6 +56,29 @@ internal object BlockAdapter {
         return base.withNbt(NbtAdapter.toAdventure(nbt))
     }
 
+    /**
+     * A WorldEdit [BlockType] for one of this server's blocks, whose default state is Minestom's.
+     *
+     * Without the second argument WorldEdit takes the *first* state in the type's list as its
+     * default, which is the first value of every property in the order the registry listed them -
+     * and Minestom lists `waterlogged` as true-then-false, `half` as top-then-bottom, a fence's
+     * sides as connected-then-not. So `//set oak_stairs` placed waterlogged, upside-down stairs, and
+     * 661 block types in all defaulted to something no player could place by hand.
+     *
+     * The function is handed that first state and moves it onto Minestom's default, property by
+     * property. It must not touch [BlockType.getDefaultState] itself: this *is* how that is computed.
+     */
+    fun createBlockType(id: String): BlockType = BlockType(id) { first ->
+        val default = Block.fromKey(id) ?: return@BlockType first
+        var state = first
+        for ((name, value) in default.properties()) {
+            val property = first.blockType.getProperty<Any>(name) ?: continue
+            val typed = property.getValueFor(value) ?: continue
+            state = state.with(property, typed)
+        }
+        state
+    }
+
     private fun computeWorldEdit(block: Block): BlockState {
         val type: BlockType = BlockType.REGISTRY.get(block.key().asString()) ?: return air
         var state = type.defaultState

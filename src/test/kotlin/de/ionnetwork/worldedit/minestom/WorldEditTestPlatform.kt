@@ -5,6 +5,7 @@ import com.sk89q.worldedit.event.platform.PlatformReadyEvent
 import com.sk89q.worldedit.event.platform.PlatformsRegisteredEvent
 import com.sk89q.worldedit.world.block.BlockType
 import com.sk89q.worldedit.world.item.ItemType
+import de.ionnetwork.worldedit.minestom.platform.BlockAdapter
 import de.ionnetwork.worldedit.minestom.platform.FacingPatternParser
 import de.ionnetwork.worldedit.minestom.platform.MinestomPlatform
 import de.ionnetwork.worldedit.minestom.world.GuardExtentListener
@@ -41,7 +42,7 @@ internal object WorldEditTestPlatform {
         val blockKeys = BlockType.REGISTRY.keySet()
         for (block in Block.values()) {
             val id = block.key().asString()
-            if (id !in blockKeys) BlockType.REGISTRY.register(id, BlockType(id))
+            if (id !in blockKeys) BlockType.REGISTRY.register(id, BlockAdapter.createBlockType(id))
         }
         val itemKeys = ItemType.REGISTRY.keySet()
         for (material in Material.values()) {
