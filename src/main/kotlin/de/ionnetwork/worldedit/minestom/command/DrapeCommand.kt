@@ -15,12 +15,7 @@ import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldedit.util.Direction
 import com.sk89q.worldedit.util.HandSide
 import com.sk89q.worldedit.util.Location
-import de.ionnetwork.worldedit.minestom.actor.MinestomPlayerActor
 import de.ionnetwork.worldedit.minestom.world.GuardedWorld
-import net.minestom.server.MinecraftServer
-import net.minestom.server.command.builder.Command
-import net.minestom.server.command.builder.arguments.ArgumentType
-import net.minestom.server.entity.Player
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -44,32 +39,8 @@ import kotlin.math.sqrt
 internal object DrapeCommand {
 
     fun register() {
-        register(listOf("/drape", "drape"), ::drape)
-        register(listOf("/drapetool", "drapetool"), ::bindTool)
-    }
-
-    private fun register(candidates: List<String>, run: (MinestomPlayerActor, Array<String>) -> Unit) {
-        val names = candidates.filter { MinecraftServer.getCommandManager().getCommand(it) == null }
-        if (names.isEmpty()) return
-        val command = Command(names.first(), *names.drop(1).toTypedArray())
-        val arguments = ArgumentType.StringArray("args")
-        command.setDefaultExecutor { sender, context ->
-            (sender as? Player)?.let { submit(it, context.commandName, emptyArray(), run) }
-        }
-        command.addSyntax({ sender, context ->
-            (sender as? Player)?.let { submit(it, context.commandName, context.get(arguments), run) }
-        }, arguments)
-        MinecraftServer.getCommandManager().register(command)
-    }
-
-    private fun submit(
-        player: Player,
-        name: String,
-        args: Array<String>,
-        run: (MinestomPlayerActor, Array<String>) -> Unit
-    ) {
-        val label = "/" + (listOf(name) + args).joinToString(" ")
-        WorldEditCommandBridge.submit(player, label, quietWhenBusy = false) { actor -> run(actor, args) }
+        registerExtraCommand(listOf("/drape", "drape"), ::drape)
+        registerExtraCommand(listOf("/drapetool", "drapetool"), ::bindTool)
     }
 
     /** `//drape <pattern> [sag]` between the build server's two corners. */

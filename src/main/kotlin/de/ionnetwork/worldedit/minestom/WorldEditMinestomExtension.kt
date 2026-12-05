@@ -10,6 +10,7 @@ import com.sk89q.worldedit.world.item.ItemType
 import de.ionnetwork.minestomconversion.extension.Extension
 import de.ionnetwork.minestomconversion.extension.edit.EditTarget
 import de.ionnetwork.worldedit.minestom.command.DrapeCommand
+import de.ionnetwork.worldedit.minestom.command.IslandCommand
 import de.ionnetwork.worldedit.minestom.command.SessionBridge
 import de.ionnetwork.worldedit.minestom.command.ToolInputBridge
 import de.ionnetwork.worldedit.minestom.command.WorldEditCommandBridge
@@ -73,6 +74,7 @@ class WorldEditMinestomExtension : Extension {
         WorldEdit.getInstance().eventBus.post(PlatformReadyEvent(platform))
         // Our own additions, after WorldEdit's commands so none of theirs can lose a name to them.
         DrapeCommand.register()
+        IslandCommand.register()
 
         // WorldEdit keeps every edit it has made per player so that its own //undo can walk back
         // through them. That command is not exposed here - the build server's /undo is the one

@@ -33,6 +33,18 @@ navigation compass are ignored: the server owns the selection and may use the co
 The inner pattern can be anything WorldEdit accepts (`oak_stairs[half=top]`,
 `oak_stairs,spruce_stairs`); blocks without a facing are placed as they are.
 
+## Copying islands
+
+- `//islandtool [stop-at]` binds to the held item: right click a floating island, from any distance,
+  to copy it.
+- `//copyisland [stop-at]` copies the island you are looking at, once.
+
+Every block connected to the clicked one (diagonals included) is copied, and nothing else. The
+clipboard holds only those blocks, so a plain `//paste` doesn't stamp air around the island;
+`//rotate` and `//flip` work as usual. `stop-at` is a mask of blocks that are neither copied nor
+followed, for bridges and chains to other islands: `//islandtool chain,##fences`. Anything over the
+block limit (usually because the island touches the ground) is refused.
+
 ## Block tags and legacy ids
 
 Vanilla block tags work as masks and patterns: `//replace ##stairs ^spruce_stairs` turns every kind
