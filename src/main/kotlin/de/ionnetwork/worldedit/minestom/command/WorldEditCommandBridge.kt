@@ -1,5 +1,6 @@
 package de.ionnetwork.worldedit.minestom.command
 
+import de.ionnetwork.worldedit.minestom.state.ToolMemory
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.event.platform.CommandEvent
 import com.sk89q.worldedit.event.platform.CommandSuggestionEvent
@@ -337,6 +338,8 @@ internal object WorldEditCommandBridge {
         val line = worldEditLine(commandName, args)
         submit(player, line, quietWhenBusy = false) { actor ->
             WorldEdit.getInstance().eventBus.post(CommandEvent(actor, line))
+            // Brush, mask, size, global mask and clipboard transforms are kept across visits.
+            ToolMemory.afterCommand(player, commandName, line, actor.target)
         }
     }
 
@@ -424,6 +427,8 @@ internal object WorldEditCommandBridge {
         session.setBlockChangeLimit(target.maxBlocks())
         SessionBridge.seed(player.uuid, session, world, target)
         try {
+            // First action of a connection: put the builder's stored tools back before it runs.
+            ToolMemory.beforeEdit(player, target, actor)
             action(actor)
         } finally {
             SessionBridge.writeBack(player.uuid, session, world, target)
