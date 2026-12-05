@@ -18,6 +18,33 @@ Some commands are turned off on purpose because the server already has its own v
 - `//superpickaxe` - it bypasses the edit checks
 - `//snapshot`, `//chunkinfo`, `//cs`
 
+Commands WorldEdit names without a slash (`up`, `ascend`, `tool`, `brush`, ...) also answer to the
+double-slash spelling, so `//up 5` and `/up 5` both work.
+
+`/tool` and `/brush` bindings fire on click like on Bukkit. WorldEdit's default selection wand and
+navigation compass are ignored: the server owns the selection and may use the compass itself.
+
+## Extra patterns
+
+- `#facingme[<pattern>]` turns stairs (and anything else with a horizontal `facing`) so their steps
+  face where you stand, e.g. `//hcyl #facingme[oak_stairs] 10` for a ring of seats around you.
+- `#facingaway[<pattern>]` does the reverse: the backs face you.
+
+The inner pattern can be anything WorldEdit accepts (`oak_stairs[half=top]`,
+`oak_stairs,spruce_stairs`); blocks without a facing are placed as they are.
+
+## Drapes
+
+Ropes, vines and chains that hang between two points and sag in the middle.
+
+- `//drape <pattern> [sag]` hangs between your two selection corners.
+- `//drapetool <pattern> [sag]` binds it to the item in your hand: left click a block to set the
+  start, right click another to hang it there. The start stays set, so you can hang several from the
+  same anchor.
+
+`sag` is how many blocks the middle hangs below a straight line (default: an eighth of the span).
+A plain `vine` has no faces and is invisible, so give it some, e.g. `vine[north=true,south=true]`.
+
 ## Building
 
 You need JDK 25.

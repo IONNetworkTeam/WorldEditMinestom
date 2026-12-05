@@ -5,6 +5,7 @@ import com.sk89q.worldedit.event.platform.PlatformReadyEvent
 import com.sk89q.worldedit.event.platform.PlatformsRegisteredEvent
 import com.sk89q.worldedit.world.block.BlockType
 import com.sk89q.worldedit.world.item.ItemType
+import de.ionnetwork.worldedit.minestom.platform.FacingPatternParser
 import de.ionnetwork.worldedit.minestom.platform.MinestomPlatform
 import de.ionnetwork.worldedit.minestom.world.GuardExtentListener
 import net.minestom.server.instance.block.Block
@@ -36,6 +37,7 @@ internal object WorldEditTestPlatform {
         WorldEdit.getInstance().eventBus.register(GuardExtentListener)
         val platform = MinestomPlatform(500_000) { }
         WorldEdit.getInstance().platformManager.register(platform)
+        WorldEdit.getInstance().patternFactory.register(FacingPatternParser(WorldEdit.getInstance()))
         val blockKeys = BlockType.REGISTRY.keySet()
         for (block in Block.values()) {
             val id = block.key().asString()

@@ -9,8 +9,11 @@ import com.sk89q.worldedit.world.block.BlockType
 import com.sk89q.worldedit.world.item.ItemType
 import de.ionnetwork.minestomconversion.extension.Extension
 import de.ionnetwork.minestomconversion.extension.edit.EditTarget
+import de.ionnetwork.worldedit.minestom.command.DrapeCommand
 import de.ionnetwork.worldedit.minestom.command.SessionBridge
+import de.ionnetwork.worldedit.minestom.command.ToolInputBridge
 import de.ionnetwork.worldedit.minestom.command.WorldEditCommandBridge
+import de.ionnetwork.worldedit.minestom.platform.FacingPatternParser
 import de.ionnetwork.worldedit.minestom.platform.MinestomPlatform
 import de.ionnetwork.worldedit.minestom.world.GuardExtentListener
 import net.minestom.server.MinecraftServer
@@ -61,9 +64,13 @@ class WorldEditMinestomExtension : Extension {
         WorldEdit.getInstance().eventBus.register(GuardExtentListener)
 
         WorldEdit.getInstance().platformManager.register(platform)
+        // `#facingme[...]` / `#facingaway[...]`: stairs and other facing blocks turned toward the builder.
+        WorldEdit.getInstance().patternFactory.register(FacingPatternParser(WorldEdit.getInstance()))
         populateRegistries()
         WorldEdit.getInstance().eventBus.post(PlatformsRegisteredEvent())
         WorldEdit.getInstance().eventBus.post(PlatformReadyEvent(platform))
+        // Our own additions, after WorldEdit's commands so none of theirs can lose a name to them.
+        DrapeCommand.register()
 
         // WorldEdit keeps every edit it has made per player so that its own //undo can walk back
         // through them. That command is not exposed here - the build server's /undo is the one
@@ -73,7 +80,10 @@ class WorldEditMinestomExtension : Extension {
 
         MinecraftServer.getGlobalEventHandler().addListener(PlayerDisconnectEvent::class.java) { event ->
             SessionBridge.forget(event.player.uuid)
+            ToolInputBridge.forget(event.player.uuid)
         }
+        // Clicking with a `/tool` or `/brush` binding: WorldEdit only acts on a click it is told about.
+        ToolInputBridge.register(MinecraftServer.getGlobalEventHandler())
 
         log.info("WorldEdit ${WorldEdit.getVersion()} ready on Minestom")
     }
