@@ -33,6 +33,12 @@ navigation compass are ignored: the server owns the selection and may use the co
 The inner pattern can be anything WorldEdit accepts (`oak_stairs[half=top]`,
 `oak_stairs,spruce_stairs`); blocks without a facing are placed as they are.
 
+## Block tags and legacy ids
+
+Vanilla block tags work as masks and patterns: `//replace ##stairs ^spruce_stairs` turns every kind
+of stair into spruce stairs, and the `^` keeps each one's facing, half and shape. 1.8 numeric ids
+(`1`, `35:14`) also still parse.
+
 ## Drapes
 
 Ropes, vines and chains that hang between two points and sag in the middle.

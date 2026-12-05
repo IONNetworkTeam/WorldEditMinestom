@@ -10,8 +10,10 @@ import com.sk89q.worldedit.util.formatting.text.Component
 import com.sk89q.worldedit.util.formatting.text.TranslatableComponent
 import com.sk89q.worldedit.world.biome.BiomeData
 import com.sk89q.worldedit.world.biome.BiomeType
+import com.sk89q.worldedit.world.block.BlockCategory
 import com.sk89q.worldedit.world.block.BlockState
 import com.sk89q.worldedit.world.block.BlockType
+import com.sk89q.worldedit.world.item.ItemCategory
 import com.sk89q.worldedit.world.item.ItemType
 import com.sk89q.worldedit.world.registry.BiomeRegistry
 import com.sk89q.worldedit.world.registry.BlockCategoryRegistry
@@ -22,9 +24,12 @@ import com.sk89q.worldedit.world.registry.ItemMaterial
 import com.sk89q.worldedit.world.registry.ItemRegistry
 import com.sk89q.worldedit.world.registry.NullEntityRegistry
 import com.sk89q.worldedit.world.registry.Registries
+import net.kyori.adventure.key.Key
 import net.minestom.server.instance.block.Block
+import net.minestom.server.registry.Registry
 import net.minestom.server.item.Material
 import java.util.OptionalInt
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * WorldEdit's registries, served from Minestom's.
@@ -45,12 +50,13 @@ internal class MinestomRegistries : Registries {
     private val entityRegistry = NullEntityRegistry()
 
     /**
-     * Block and item *tags* (`##wool`, `##logs`) are not wired. Minestom does expose registry tags,
-     * but a missing category reads to WorldEdit as "no blocks match", which is a visible and
-     * harmless failure, whereas a half-populated one would silently edit the wrong blocks.
+     * Block and item *tags* (`##stairs`, `##wool`, `##logs`), straight from Minestom's static
+     * registries, which carry the vanilla tag data already flattened (a tag that includes another tag
+     * lists the included blocks itself). Served whole or not at all: an unknown tag is an empty set,
+     * which WorldEdit reports as a tag it doesn't know.
      */
-    private val blockCategoryRegistry = com.sk89q.worldedit.world.registry.NullBlockCategoryRegistry()
-    private val itemCategoryRegistry = com.sk89q.worldedit.world.registry.NullItemCategoryRegistry()
+    private val blockCategoryRegistry = MinestomBlockCategoryRegistry()
+    private val itemCategoryRegistry = MinestomItemCategoryRegistry()
 
     override fun getBlockRegistry(): BlockRegistry = blockRegistry
     override fun getItemRegistry(): ItemRegistry = itemRegistry
@@ -58,6 +64,42 @@ internal class MinestomRegistries : Registries {
     override fun getBiomeRegistry(): BiomeRegistry = biomeRegistry
     override fun getBlockCategoryRegistry(): BlockCategoryRegistry = blockCategoryRegistry
     override fun getItemCategoryRegistry(): ItemCategoryRegistry = itemCategoryRegistry
+}
+
+internal class MinestomBlockCategoryRegistry : BlockCategoryRegistry {
+    override fun getCategorisedByName(category: String): Set<BlockType> =
+        tagMembers(Block.staticRegistry(), category) { BlockType.REGISTRY.get(it) }
+}
+
+internal class MinestomItemCategoryRegistry : ItemCategoryRegistry {
+    override fun getCategorisedByName(category: String): Set<ItemType> =
+        tagMembers(Material.staticRegistry(), category) { ItemType.REGISTRY.get(it) }
+}
+
+private fun <T, R> tagMembers(registry: Registry<T>, category: String, lookup: (String) -> R?): Set<R> {
+    val key = runCatching { Key.key(category) }.getOrNull() ?: return emptySet()
+    val tag = registry.getTag(key) ?: return emptySet()
+    return tag.mapNotNullTo(LinkedHashSet()) { lookup(it.key().asString()) }
+}
+
+/**
+ * Names every block and item tag Minestom knows to WorldEdit, so `##stairs` parses and tab-completes.
+ * The members themselves are looked up on use, through [MinestomBlockCategoryRegistry].
+ */
+internal fun registerCategories(): Pair<Int, Int> {
+    val blockKeys = BlockCategory.REGISTRY.keySet()
+    var blocks = 0
+    for (tag in Block.staticRegistry().tags()) {
+        val id = tag.key()?.key()?.asString() ?: continue
+        if (id !in blockKeys) { BlockCategory.REGISTRY.register(id, BlockCategory(id)); blocks++ }
+    }
+    val itemKeys = ItemCategory.REGISTRY.keySet()
+    var items = 0
+    for (tag in Material.staticRegistry().tags()) {
+        val id = tag.key()?.key()?.asString() ?: continue
+        if (id !in itemKeys) { ItemCategory.REGISTRY.register(id, ItemCategory(id)); items++ }
+    }
+    return blocks to items
 }
 
 internal class MinestomBlockRegistry : BlockRegistry {
@@ -77,7 +119,7 @@ internal class MinestomBlockRegistry : BlockRegistry {
      * typed one, and it is why this is computed once per block type and cached rather than per call.
      */
     override fun getProperties(blockType: BlockType): Map<String, Property<*>> =
-        propertyCache.getOrPut(blockType.id()) { computeProperties(blockType) }
+        propertyCache.computeIfAbsent(blockType.id()) { computeProperties(blockType) }
 
     /**
      * Minestom's state id is exactly what the client is sent, so WorldEdit's fast per-state integer
@@ -109,7 +151,10 @@ internal class MinestomBlockRegistry : BlockRegistry {
      * pointing the way it already did. `axis` (x/y/z) deliberately does *not* match, because
      * WorldEdit handles that one by name as an enum.
      */
-    private fun typedProperty(name: String, options: List<String>): Property<*> = when {
+    private fun typedProperty(name: String, options: List<String>): Property<*> =
+        sharedProperties.computeIfAbsent(name to options) { newProperty(name, options) }
+
+    private fun newProperty(name: String, options: List<String>): Property<*> = when {
         options.size == 2 && options.containsAll(BOOLEAN_VALUES) -> BooleanProperty(name, options.map { it.toBoolean() })
         options.all { it.toIntOrNull() != null } -> IntegerProperty(name, options.map { it.toInt() })
         options.all { it in DIRECTION_NAMES } -> DirectionalProperty(name, options.map { DIRECTION_NAMES.getValue(it) })
@@ -130,7 +175,19 @@ internal class MinestomBlockRegistry : BlockRegistry {
             "down" to Direction.DOWN
         )
 
-        val propertyCache = HashMap<String, Map<String, Property<*>>>()
+        val propertyCache = ConcurrentHashMap<String, Map<String, Property<*>>>()
+
+        /**
+         * One property object per name and value list, shared by every block type that has it.
+         *
+         * WorldEdit matches a property to a block's state table by *identity*: `state.with(property,
+         * value)` with a property object from another block type silently does nothing. Everything
+         * that carries state from one block to another depends on it - `^spruce_stairs` keeping a
+         * stair's facing, half and shape is the obvious one. Vanilla shares these objects too (every
+         * stair's `facing` is the same `HorizontalDirectionalBlock.FACING`), so sharing them here is
+         * what WorldEdit's other platforms already hand it.
+         */
+        val sharedProperties = ConcurrentHashMap<Pair<String, List<String>>, Property<*>>()
 
         fun minestomBlock(blockType: BlockType): Block? = Block.fromKey(blockType.id())
     }

@@ -105,8 +105,15 @@ internal class TestPlayer(private val world: World, private var location: Locati
     override fun printRaw(message: String) = Unit
     override fun printDebug(message: String) = Unit
     override fun print(message: String) = Unit
-    override fun printError(message: String) = Unit
-    override fun print(component: Component) = Unit
+    override fun printError(message: String) { messages += message }
+    override fun print(component: Component) {
+        messages += com.sk89q.worldedit.util.formatting.text.serializer.plain.PlainComponentSerializer.INSTANCE.serialize(
+            com.sk89q.worldedit.util.formatting.WorldEditText.format(component, Locale.ENGLISH)
+        )
+    }
+
+    /** Everything WorldEdit told this player, errors included. */
+    val messages = mutableListOf<String>()
     override fun getSessionKey(): SessionKey = object : SessionKey {
         override fun getUniqueId(): UUID = uuid
         override fun getName(): String = "TestPlayer"

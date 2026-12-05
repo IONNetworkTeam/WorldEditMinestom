@@ -14,6 +14,7 @@ import de.ionnetwork.worldedit.minestom.command.SessionBridge
 import de.ionnetwork.worldedit.minestom.command.ToolInputBridge
 import de.ionnetwork.worldedit.minestom.command.WorldEditCommandBridge
 import de.ionnetwork.worldedit.minestom.platform.BlockAdapter
+import de.ionnetwork.worldedit.minestom.platform.registerCategories
 import de.ionnetwork.worldedit.minestom.platform.FacingPatternParser
 import de.ionnetwork.worldedit.minestom.platform.MinestomPlatform
 import de.ionnetwork.worldedit.minestom.world.GuardExtentListener
@@ -135,7 +136,8 @@ class WorldEditMinestomExtension : Extension {
                 biomes++
             }
         }
-        log.info("WorldEdit registries: $blocks blocks, $items items, $biomes biomes")
+        val (blockTags, itemTags) = registerCategories()
+        log.info("WorldEdit registries: $blocks blocks, $items items, $biomes biomes, $blockTags block tags, $itemTags item tags")
     }
 
     /**

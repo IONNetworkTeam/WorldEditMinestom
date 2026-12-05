@@ -49,6 +49,7 @@ internal object WorldEditTestPlatform {
             val id = material.key().asString()
             if (id !in itemKeys) ItemType.REGISTRY.register(id, ItemType(id))
         }
+        de.ionnetwork.worldedit.minestom.platform.registerCategories()
         WorldEdit.getInstance().eventBus.post(PlatformsRegisteredEvent())
         WorldEdit.getInstance().eventBus.post(PlatformReadyEvent(platform))
     }
